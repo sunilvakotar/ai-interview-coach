@@ -1,0 +1,12 @@
+{
+  "name": "ArchitectPrep: AI Interview Coach",
+  "description": "A professional AI-powered interview preparation tool for Principal Solution Architects. Features real-time video recording and HireVue-style evaluation.",
+  "requestFramePermissions": [
+    "camera",
+    "microphone"
+  ],
+  "majorCapabilities": [
+    "Gemini AI Analysis",
+    "Video Recording"
+  ]
+}
