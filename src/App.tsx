@@ -131,7 +131,7 @@ export default function App() {
 
   // Calculate session average for final summary
   const averageScore = sessionEvaluations.length > 0
-    ? Math.round(sessionEvaluations.reduce((acc, curr) => acc + curr.overallScore, 0) / sessionEvaluations.length)
+    ? Math.round(sessionEvaluations.reduce((acc, curr) => acc + (curr.overallScore || 0), 0) / sessionEvaluations.length)
     : 0;
 
   return (
@@ -570,19 +570,25 @@ export default function App() {
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div className="metric-card bg-slate-900 text-white p-8 space-y-2 text-center">
+                    <div className="bg-slate-900 text-white p-8 rounded-2xl space-y-2 text-center shadow-sm">
                        <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Final Session Score</span>
                        <div className="text-6xl font-bold">{averageScore}/10</div>
                     </div>
                     
                     <div className="space-y-4">
-                       <div className="metric-card h-full bg-white flex flex-col justify-center">
-                          <h4 className="text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-4">Questions Answered</h4>
-                          <div className="space-y-2">
+                       <div className="metric-card h-full bg-white flex flex-col justify-start overflow-hidden">
+                          <h4 className="text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-4 shrink-0">Questions Answered</h4>
+                          <div className="space-y-3 overflow-y-auto max-h-64 pr-2">
                              {questions.map((q, i) => (
-                               <div key={i} className="flex items-center gap-2 text-xs font-medium text-slate-600">
-                                 <div className="w-4 h-4 rounded-full bg-green-500 flex items-center justify-center text-[8px] text-white">✓</div>
-                                 <span className="truncate">{q}</span>
+                               <div key={i} className="flex items-start justify-between gap-4 p-3 rounded-xl border border-slate-100 bg-slate-50">
+                                 <div className="flex gap-3 items-start">
+                                   <div className="w-5 h-5 rounded-full bg-green-500 shrink-0 flex items-center justify-center text-[10px] text-white mt-0.5 shadow-sm shadow-green-200">✓</div>
+                                   <span className="text-xs font-medium text-slate-700 leading-relaxed">{q}</span>
+                                 </div>
+                                 <div className="shrink-0 flex flex-col items-end">
+                                   <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Score</span>
+                                   <span className="text-sm font-bold text-slate-900">{sessionEvaluations[i]?.overallScore || 0}/10</span>
+                                 </div>
                                </div>
                              ))}
                           </div>

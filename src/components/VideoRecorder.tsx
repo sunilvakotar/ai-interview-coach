@@ -22,25 +22,39 @@ const VideoRecorder = forwardRef<VideoRecorderHandle, VideoRecorderProps>(
     const [error, setError] = useState<string | null>(null);
 
     useEffect(() => {
+      let isMounted = true;
+      let activeStream: MediaStream | null = null;
       async function setupStream() {
         try {
           const userStream = await navigator.mediaDevices.getUserMedia({
             video: { width: 1280, height: 720, facingMode: 'user' },
             audio: true
           });
+          
+          if (!isMounted) {
+            userStream.getTracks().forEach(track => track.stop());
+            return;
+          }
+          
+          activeStream = userStream;
           setStream(userStream);
           if (videoRef.current) {
             videoRef.current.srcObject = userStream;
           }
         } catch (err) {
-          setError("Camera and microphone access is required to proceed.");
-          console.error(err);
+          if (isMounted) {
+            setError("Camera and microphone access is required to proceed.");
+            console.error(err);
+          }
         }
       }
       setupStream();
 
       return () => {
-        stream?.getTracks().forEach(track => track.stop());
+        isMounted = false;
+        if (activeStream) {
+          activeStream.getTracks().forEach(track => track.stop());
+        }
       };
     }, []);
 
