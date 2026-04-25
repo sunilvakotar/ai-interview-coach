@@ -19,15 +19,17 @@ import {
   Timer as TimerIcon,
   AlertCircle,
   Play,
-  StopCircle
+  StopCircle,
+  Trash2
 } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import { analyzeInterviewResponse, type InterviewAnalysis } from '@/src/lib/gemini';
 import { PRINCIPAL_ARCHITECT_QUESTIONS } from '@/src/constants';
 import VideoRecorder, { type VideoRecorderHandle } from '@/src/components/VideoRecorder';
 import { cn } from '@/src/lib/utils';
+import { getSavedDirectory, selectDirectory, saveSession, loadHistory, getVideoUrl, deleteSession, type SessionMetadata } from '@/src/lib/storage';
 
-type AppState = 'IDLE' | 'SETUP' | 'RECORDING' | 'PROCESSING' | 'RESULT' | 'SESSION_COMPLETE';
+type AppState = 'IDLE' | 'SETUP' | 'RECORDING' | 'PROCESSING' | 'RESULT' | 'SESSION_COMPLETE' | 'HISTORY' | 'HISTORY_DETAIL';
 
 export default function App() {
   const [state, setState] = useState<AppState>('IDLE');
@@ -43,6 +45,13 @@ export default function App() {
   const [currentEvaluation, setCurrentEvaluation] = useState<InterviewAnalysis | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  // Storage and History state
+  const [sessionVideos, setSessionVideos] = useState<Blob[]>([]);
+  const [dirHandle, setDirHandle] = useState<any>(null);
+  const [historySessions, setHistorySessions] = useState<SessionMetadata[]>([]);
+  const [selectedHistorySession, setSelectedHistorySession] = useState<SessionMetadata | null>(null);
+  const [historyVideoUrls, setHistoryVideoUrls] = useState<string[]>([]);
+
   // Custom question bank state
   const [questionSource, setQuestionSource] = useState<'default' | 'custom'>('default');
   const [customQuestionsInput, setCustomQuestionsInput] = useState(() => {
@@ -52,6 +61,12 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem('customQuestions', customQuestionsInput);
   }, [customQuestionsInput]);
+
+  useEffect(() => {
+    getSavedDirectory().then(handle => {
+      if (handle) setDirHandle(handle);
+    });
+  }, []);
 
   // Timer logic
   useEffect(() => {
@@ -83,6 +98,7 @@ export default function App() {
     setQuestions(selected);
     setCurrentIndex(0);
     setSessionEvaluations([]);
+    setSessionVideos([]);
     setCurrentEvaluation(null);
     setState('SETUP');
     setTimer(180);
@@ -95,12 +111,18 @@ export default function App() {
       setState('SETUP');
     } else {
       setState('SESSION_COMPLETE');
+      if (dirHandle) {
+        saveSession(dirHandle, questions, sessionEvaluations, sessionVideos).catch(err => {
+          console.error("Auto-save failed", err);
+        });
+      }
     }
   };
 
   const handleRecordingComplete = async (blob: Blob) => {
     setState('PROCESSING');
     setError(null);
+    setSessionVideos(prev => [...prev, blob]);
     try {
       const reader = new FileReader();
       reader.readAsDataURL(blob);
@@ -120,6 +142,43 @@ export default function App() {
       console.error(err);
       setError("AI analysis failed. Please try again.");
       setState('SETUP');
+    }
+  };
+
+  const handleLoadHistory = async () => {
+    if (!dirHandle) return;
+    try {
+      const history = await loadHistory(dirHandle);
+      setHistorySessions(history);
+      setState('HISTORY');
+    } catch (err) {
+      setError("Failed to load history.");
+    }
+  };
+
+  const handleViewSession = async (session: SessionMetadata) => {
+    setSelectedHistorySession(session);
+    setState('HISTORY_DETAIL');
+    if (dirHandle) {
+      try {
+        const urls = await Promise.all(session.questions.map((_, i) => getVideoUrl(dirHandle, session.id, i)));
+        setHistoryVideoUrls(urls.filter(Boolean) as string[]);
+      } catch (err) {
+        console.error("Failed to load videos");
+      }
+    }
+  };
+
+  const handleDeleteSession = async () => {
+    if (!dirHandle || !selectedHistorySession) return;
+    try {
+      await deleteSession(dirHandle, selectedHistorySession.id);
+      const updatedHistory = historySessions.filter(s => s.id !== selectedHistorySession.id);
+      setHistorySessions(updatedHistory);
+      setState('HISTORY');
+    } catch (err) {
+      console.error("Failed to delete session", err);
+      setError("Failed to delete session.");
     }
   };
 
@@ -154,10 +213,19 @@ export default function App() {
             </div>
           </div>
           <div className="hidden sm:flex items-center gap-6">
-            {state === 'IDLE' ? (
+            {['IDLE', 'HISTORY', 'HISTORY_DETAIL'].includes(state) ? (
               <nav className="flex gap-4 text-sm font-medium text-slate-400">
-                <span className="text-slate-900 italic">Practice</span>
-                <span className="opacity-50 line-through">Progress</span>
+                <button onClick={() => setState('IDLE')} className={state === 'IDLE' ? "text-slate-900 italic" : "hover:text-slate-900"}>Practice</button>
+                <button 
+                  onClick={handleLoadHistory}
+                  disabled={!dirHandle}
+                  className={cn(
+                    state === 'HISTORY' || state === 'HISTORY_DETAIL' ? "text-slate-900 italic" : "hover:text-slate-900",
+                    !dirHandle && "opacity-50 cursor-not-allowed"
+                  )}
+                >
+                  History
+                </button>
                 <span className="opacity-50 line-through">Community</span>
               </nav>
             ) : (
@@ -337,6 +405,27 @@ export default function App() {
                       />
                     </motion.div>
                   )}
+
+                  <div className="flex flex-col gap-3 w-full bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
+                    <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Local Storage</span>
+                    <div className="flex flex-col sm:flex-row sm:items-center gap-4 justify-between">
+                      <div className="text-sm font-medium text-slate-600 truncate">
+                        {dirHandle ? `Connected: ${dirHandle.name}` : 'No storage folder selected.'}
+                      </div>
+                      <button
+                        onClick={async () => {
+                          const handle = await selectDirectory();
+                          if (handle) setDirHandle(handle);
+                        }}
+                        className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-900 rounded-lg text-xs font-bold transition-colors whitespace-nowrap"
+                      >
+                        {dirHandle ? 'CHANGE FOLDER' : 'SELECT FOLDER'}
+                      </button>
+                    </div>
+                    {dirHandle && (
+                      <p className="text-xs text-slate-400">Sessions will be auto-saved to this folder.</p>
+                    )}
+                  </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-8 pt-12 border-t border-slate-200">
                     <div className="space-y-3">
@@ -609,6 +698,109 @@ export default function App() {
                     >
                       <RefreshCcw className="w-4 h-4" /> START NEW SESSION
                     </button>
+                  </div>
+                </motion.div>
+              )}
+
+              {state === 'HISTORY' && (
+                <motion.div
+                  key="history"
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="space-y-6 max-w-4xl mx-auto w-full"
+                >
+                  <h2 className="text-3xl font-bold tracking-tight">Practice History</h2>
+                  {historySessions.length === 0 ? (
+                    <div className="text-center py-20 text-slate-500">No sessions found in the selected folder.</div>
+                  ) : (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      {historySessions.map((session) => (
+                        <div 
+                          key={session.id} 
+                          onClick={() => handleViewSession(session)}
+                          className="bg-white border border-slate-200 p-6 rounded-2xl cursor-pointer hover:shadow-lg hover:border-slate-300 transition-all space-y-4"
+                        >
+                          <div className="flex justify-between items-start">
+                            <div>
+                              <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{new Date(session.date).toLocaleDateString()}</div>
+                              <div className="font-bold text-lg mt-1">{session.questions.length} Questions</div>
+                            </div>
+                            <div className="w-12 h-12 rounded-full bg-slate-900 text-white flex items-center justify-center font-bold shadow-sm">
+                              {session.averageScore}/10
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </motion.div>
+              )}
+
+              {state === 'HISTORY_DETAIL' && selectedHistorySession && (
+                <motion.div
+                  key="history_detail"
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="space-y-8 max-w-4xl mx-auto w-full pb-20"
+                >
+                  <div className="flex items-center gap-4">
+                    <button onClick={() => setState('HISTORY')} className="p-2 hover:bg-slate-200 rounded-full transition-colors">
+                      <ChevronRight className="w-5 h-5 rotate-180" />
+                    </button>
+                    <h2 className="text-3xl font-bold tracking-tight">Session Review</h2>
+                    <div className="ml-auto flex items-center gap-3">
+                      <button 
+                        onClick={handleDeleteSession}
+                        className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-full transition-all"
+                        title="Delete Session"
+                      >
+                        <Trash2 className="w-5 h-5" />
+                      </button>
+                      <div className="bg-slate-900 text-white px-4 py-2 rounded-full font-bold text-sm">
+                        Score: {selectedHistorySession.averageScore}/10
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="space-y-12">
+                    {selectedHistorySession.questions.map((q, i) => {
+                      const evalResult = selectedHistorySession.evaluations[i];
+                      const videoUrl = historyVideoUrls[i];
+                      return (
+                        <div key={i} className="bg-white border border-slate-200 rounded-3xl p-8 space-y-6">
+                          <h3 className="font-serif italic text-lg font-medium text-slate-800">"{q}"</h3>
+                          
+                          {videoUrl && (
+                            <div className="w-full aspect-video bg-black rounded-2xl overflow-hidden">
+                              <video src={videoUrl} controls className="w-full h-full object-cover" />
+                            </div>
+                          )}
+
+                          {evalResult && (
+                            <div className="space-y-6 pt-6 border-t border-slate-100">
+                              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                <div className="bg-slate-50 p-4 rounded-xl">
+                                  <h4 className="text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-2">Relevance</h4>
+                                  <p className="text-sm font-medium text-slate-700">{evalResult.relevance}</p>
+                                </div>
+                                <div className="bg-slate-50 p-4 rounded-xl">
+                                  <h4 className="text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-2">Structure</h4>
+                                  <p className="text-sm font-medium text-slate-700">{evalResult.formatEvaluation}</p>
+                                </div>
+                                <div className="bg-slate-50 p-4 rounded-xl">
+                                  <h4 className="text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-2">Delivery</h4>
+                                  <p className="text-sm font-medium text-slate-700">{evalResult.confidenceAndBodyLanguage}</p>
+                                </div>
+                              </div>
+                              <div className="bg-slate-900 text-white p-6 rounded-xl">
+                                <h4 className="text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-2">Summary</h4>
+                                <p className="text-sm leading-relaxed">{evalResult.summary}</p>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
                   </div>
                 </motion.div>
               )}
