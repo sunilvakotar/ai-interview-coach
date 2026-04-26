@@ -20,7 +20,8 @@ import {
   AlertCircle,
   Play,
   StopCircle,
-  Trash2
+  Trash2,
+  Download
 } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import { analyzeInterviewResponse, type InterviewAnalysis } from '@/src/lib/gemini';
@@ -28,6 +29,7 @@ import { PRINCIPAL_ARCHITECT_QUESTIONS } from '@/src/constants';
 import VideoRecorder, { type VideoRecorderHandle } from '@/src/components/VideoRecorder';
 import { cn } from '@/src/lib/utils';
 import { getSavedDirectory, selectDirectory, saveSession, loadHistory, getVideoUrl, deleteSession, type SessionMetadata } from '@/src/lib/storage';
+import { convertWebmToMp4 } from '@/src/lib/videoConverter';
 
 type AppState = 'IDLE' | 'SETUP' | 'RECORDING' | 'PROCESSING' | 'RESULT' | 'SESSION_COMPLETE' | 'HISTORY' | 'HISTORY_DETAIL';
 
@@ -52,15 +54,28 @@ export default function App() {
   const [selectedHistorySession, setSelectedHistorySession] = useState<SessionMetadata | null>(null);
   const [historyVideoUrls, setHistoryVideoUrls] = useState<string[]>([]);
 
+  // Dialog and Conversion state
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [convertingVideoIndex, setConvertingVideoIndex] = useState<number | null>(null);
+  const [conversionProgress, setConversionProgress] = useState(0);
+
   // Custom question bank state
   const [questionSource, setQuestionSource] = useState<'default' | 'custom'>('default');
   const [customQuestionsInput, setCustomQuestionsInput] = useState(() => {
     return localStorage.getItem('customQuestions') || '';
   });
 
+  const [userName, setUserName] = useState(() => {
+    return localStorage.getItem('userName') || '';
+  });
+
   useEffect(() => {
     localStorage.setItem('customQuestions', customQuestionsInput);
   }, [customQuestionsInput]);
+
+  useEffect(() => {
+    localStorage.setItem('userName', userName);
+  }, [userName]);
 
   useEffect(() => {
     getSavedDirectory().then(handle => {
@@ -169,16 +184,39 @@ export default function App() {
     }
   };
 
-  const handleDeleteSession = async () => {
+  const confirmDeleteSession = async () => {
     if (!dirHandle || !selectedHistorySession) return;
     try {
       await deleteSession(dirHandle, selectedHistorySession.id);
       const updatedHistory = historySessions.filter(s => s.id !== selectedHistorySession.id);
       setHistorySessions(updatedHistory);
+      setShowDeleteConfirm(false);
       setState('HISTORY');
     } catch (err) {
       console.error("Failed to delete session", err);
       setError("Failed to delete session.");
+    }
+  };
+
+  const handleDownloadVideo = async (webmUrl: string, index: number) => {
+    try {
+      setConvertingVideoIndex(index);
+      setConversionProgress(0);
+      const mp4Url = await convertWebmToMp4(webmUrl, (prog) => {
+        setConversionProgress(prog);
+      });
+      // Trigger download
+      const a = document.createElement('a');
+      a.href = mp4Url;
+      a.download = `ArchitectAI_Q${index + 1}.mp4`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    } catch (err) {
+      console.error("Conversion failed:", err);
+      setError("Failed to convert video to MP4.");
+    } finally {
+      setConvertingVideoIndex(null);
     }
   };
 
@@ -230,6 +268,44 @@ export default function App() {
               </nav>
             ) : (
               <div className="flex items-center gap-6">
+                {(state === 'SETUP' || state === 'RECORDING') && (
+                  <div className="flex items-center gap-3 mr-4">
+                    {!isRecording ? (
+                      <button
+                        onClick={() => recorderRef.current?.start()}
+                        className="px-4 py-2 bg-slate-900 text-white rounded-full font-bold text-xs shadow-md hover:bg-slate-800 transition-all flex items-center gap-2"
+                      >
+                        <Play className="w-3 h-3 fill-current" />
+                        START RECORDING
+                      </button>
+                    ) : (
+                      <>
+                        <button
+                          onClick={() => {
+                            recorderRef.current?.stop();
+                            handleStartInterview();
+                          }}
+                          className="px-4 py-2 bg-white border border-slate-200 text-slate-700 rounded-full font-bold text-xs hover:bg-slate-50 transition-all"
+                        >
+                          RESTART
+                        </button>
+                        <button
+                          onClick={() => recorderRef.current?.stop()}
+                          className="px-4 py-2 bg-red-600 text-white rounded-full font-bold text-xs shadow-md shadow-red-200/50 hover:bg-red-700 transition-all flex items-center gap-2 animate-bounce-subtle"
+                        >
+                          <StopCircle className="w-3 h-3" />
+                          SUBMIT
+                        </button>
+                      </>
+                    )}
+                    <button 
+                      onClick={() => setState('IDLE')}
+                      className="px-3 py-2 text-slate-400 font-bold hover:text-slate-900 transition-colors uppercase tracking-widest text-[10px]"
+                    >
+                      EXIT
+                    </button>
+                  </div>
+                )}
                 <div className="text-right">
                   <p className="text-[10px] text-slate-400 font-bold uppercase tracking-tighter">Remaining Time</p>
                   <p className={cn("text-lg font-mono font-bold", timer < 30 ? "text-red-600" : "text-slate-900")}>
@@ -238,8 +314,10 @@ export default function App() {
                 </div>
                 <div className="h-8 w-[1px] bg-slate-200" />
                 <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-full bg-slate-200 flex items-center justify-center text-xs font-bold">JD</div>
-                  <span className="text-sm font-medium">Jordan Davis</span>
+                  <div className="w-8 h-8 rounded-full bg-slate-200 flex items-center justify-center text-xs font-bold">
+                    {userName ? userName.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase() : 'JD'}
+                  </div>
+                  <span className="text-sm font-medium">{userName || 'Jordan Davis'}</span>
                 </div>
               </div>
             )}
@@ -337,7 +415,18 @@ export default function App() {
                     </p>
                   </div>
 
-                  <div className="flex flex-col sm:flex-row gap-8 items-start w-full">
+                  <div className="flex flex-col sm:flex-row gap-8 items-start w-full flex-wrap">
+                    <div className="flex flex-col gap-3 w-full sm:w-auto">
+                      <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Candidate Name</span>
+                      <input 
+                        type="text" 
+                        value={userName}
+                        onChange={(e) => setUserName(e.target.value)}
+                        placeholder="e.g. Jordan Davis"
+                        className="px-4 py-2 w-full sm:w-64 bg-white rounded-full border border-slate-200 shadow-sm text-sm font-medium focus:ring-2 focus:ring-slate-900 focus:outline-none"
+                      />
+                    </div>
+
                     <div className="flex flex-col gap-3">
                       <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Questions per session</span>
                       <div className="flex gap-2 p-1 bg-white rounded-full border border-slate-200 shadow-sm">
@@ -479,46 +568,7 @@ export default function App() {
                     </div>
                   </div>
 
-                  <div className="flex flex-col items-center gap-6">
-                    <div className="flex gap-4">
-                      {!isRecording ? (
-                        <button
-                          onClick={() => recorderRef.current?.start()}
-                          className="px-10 py-4 bg-slate-900 text-white rounded-full font-bold text-sm shadow-xl hover:bg-slate-800 transition-all flex items-center gap-2"
-                        >
-                          <Play className="w-4 h-4 fill-current" />
-                          START RECORDING
-                        </button>
-                      ) : (
-                        <button
-                          onClick={() => recorderRef.current?.stop()}
-                          className="px-10 py-4 bg-red-600 text-white rounded-full font-bold text-sm shadow-xl shadow-red-200/50 hover:bg-red-700 transition-all flex items-center gap-2 animate-bounce-subtle"
-                        >
-                          <StopCircle className="w-4 h-4" />
-                          STOP & SUBMIT ANSWER
-                        </button>
-                      )}
-                      
-                      {isRecording && (
-                        <button
-                          onClick={() => {
-                            recorderRef.current?.stop();
-                            handleStartInterview(); // Restart
-                          }}
-                          className="px-8 py-4 bg-white border border-slate-200 text-slate-700 rounded-full font-bold text-sm hover:bg-slate-50 transition-all"
-                        >
-                          RESTART
-                        </button>
-                      )}
-                    </div>
 
-                    <button 
-                      onClick={() => setState('IDLE')}
-                      className="px-6 py-3 text-slate-400 font-bold hover:text-slate-900 transition-colors uppercase tracking-widest text-[10px]"
-                    >
-                      EXIT PRACTICE SESSION
-                    </button>
-                  </div>
                 </motion.div>
               )}
 
@@ -750,7 +800,7 @@ export default function App() {
                     <h2 className="text-3xl font-bold tracking-tight">Session Review</h2>
                     <div className="ml-auto flex items-center gap-3">
                       <button 
-                        onClick={handleDeleteSession}
+                        onClick={() => setShowDeleteConfirm(true)}
                         className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-full transition-all"
                         title="Delete Session"
                       >
@@ -768,7 +818,31 @@ export default function App() {
                       const videoUrl = historyVideoUrls[i];
                       return (
                         <div key={i} className="bg-white border border-slate-200 rounded-3xl p-8 space-y-6">
-                          <h3 className="font-serif italic text-lg font-medium text-slate-800">"{q}"</h3>
+                          <div className="flex items-start justify-between gap-4">
+                            <h3 className="font-serif italic text-lg font-medium text-slate-800">"{q}"</h3>
+                            {videoUrl && (
+                              <button 
+                                onClick={() => handleDownloadVideo(videoUrl, i)}
+                                disabled={convertingVideoIndex !== null}
+                                className={cn(
+                                  "shrink-0 p-2 rounded-full transition-all flex items-center gap-2",
+                                  convertingVideoIndex === i 
+                                    ? "bg-blue-50 text-blue-600 cursor-not-allowed" 
+                                    : "text-slate-400 hover:text-blue-600 hover:bg-blue-50"
+                                )}
+                                title="Download MP4 Video"
+                              >
+                                {convertingVideoIndex === i ? (
+                                  <>
+                                    <Loader2 className="w-4 h-4 animate-spin" />
+                                    <span className="text-[10px] font-bold uppercase tracking-widest">{conversionProgress}%</span>
+                                  </>
+                                ) : (
+                                  <Download className="w-5 h-5" />
+                                )}
+                              </button>
+                            )}
+                          </div>
                           
                           {videoUrl && (
                             <div className="w-full aspect-video bg-black rounded-2xl overflow-hidden">
@@ -807,6 +881,46 @@ export default function App() {
             </AnimatePresence>
           </div>
         </main>
+
+        <AnimatePresence>
+          {showDeleteConfirm && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+            >
+              <motion.div
+                initial={{ scale: 0.95, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                exit={{ scale: 0.95, opacity: 0 }}
+                className="bg-white rounded-3xl p-8 max-w-sm w-full shadow-2xl border border-slate-200"
+              >
+                <div className="w-12 h-12 bg-red-50 text-red-600 rounded-full flex items-center justify-center mb-6">
+                  <Trash2 className="w-6 h-6" />
+                </div>
+                <h3 className="text-xl font-bold text-slate-900 mb-2">Delete Session</h3>
+                <p className="text-sm text-slate-500 leading-relaxed mb-8">
+                  Are you sure you want to permanently delete this session? This action cannot be undone and video files will be removed from your computer.
+                </p>
+                <div className="flex gap-3 w-full">
+                  <button
+                    onClick={() => setShowDeleteConfirm(false)}
+                    className="flex-1 px-4 py-3 bg-slate-100 hover:bg-slate-200 text-slate-900 rounded-xl text-sm font-bold transition-colors"
+                  >
+                    CANCEL
+                  </button>
+                  <button
+                    onClick={confirmDeleteSession}
+                    className="flex-1 px-4 py-3 bg-red-600 hover:bg-red-700 text-white rounded-xl text-sm font-bold transition-colors shadow-lg shadow-red-200"
+                  >
+                    DELETE
+                  </button>
+                </div>
+              </motion.div>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {error && (
           <div className="fixed bottom-10 left-10 p-4 bg-red-600 text-white rounded-xl shadow-2xl flex items-center gap-3 z-50">

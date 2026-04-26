@@ -1,15 +1,15 @@
 Tell Me about yourself
 “I’m Sunil Vakotar… and I bring around 15 years of IT experience… with the last 11 years focused on architecting mission-critical solutions within the airport services domain.
 Over the years, I’ve specialized in designing scalable and resilient systems… using microservices and event-driven architecture… particularly across key areas like ground operations, passenger disruption management… and check-in and boarding systems.
-A key experience that really shaped my approach… is my work on the Global CDS platform. This is a highly complex initiative… where I’ve been working closely with multiple portfolios and business units… to solve interconnected problems… and design a unified end-to-end solution.
+A key experience that really shaped my approach… is my work on the Global CDS platform.This is a highly complex initiative… where I’ve been working closely with multiple portfolios and business units… to solve interconnected problems… and design a unified end-to-end solution.
 That experience helped me move beyond system-level thinking… to more enterprise-level architecture… especially in terms of stakeholder alignment… and making the right trade-offs across teams.
-I’m also very passionate about innovation. I had the opportunity to lead the architecture for SARA… which introduced robotics into passenger services… as a first-of-its-kind initiative.
+I’m also very passionate about innovation.I had the opportunity to lead the architecture for SARA… which introduced robotics into passenger services… as a first-of-its-kind initiative.
 And currently… I’m part of the OPS AI Champions group… where we are exploring how AI can enhance operational efficiency… and support better decision-making.
-What really defines my approach… is my ability to connect business strategy with architecture. I focus not just on delivering solutions… but on making the right trade-offs… and building scalable patterns… that align with long-term enterprise goals.
+What really defines my approach… is my ability to connect business strategy with architecture.I focus not just on delivering solutions… but on making the right trade-offs… and building scalable patterns… that align with long-term enterprise goals.
 As I move into a Principal Solution Architect role… I see my value in driving enterprise-level decisions… influencing across teams… and building future-ready platforms… that deliver measurable business impact.”
 Story Trigger Version
 Intro → Expertise → CDS → Shift → Innovation → AI → Strength → Closing
-Intro → “15 years IT… 11 years in airport domain” → Mission-critical systems → ops + passenger experience  Expertise → “Over time, I specialized in scalable architecture” → Microservices + Event-driven → Ground Ops / Disruption / Check-in systems  Key Experience (PAUSE & EMPHASIZE) → “Global CDS platform” → Cross-portfolio + multiple business units → “Complex, interconnected problems” → “Unified end-to-end solution”  Shift in Thinking → “Moved from system-level → enterprise-level” → Stakeholder alignment → Trade-offs across teams  Innovation → “Passionate about innovation” → SARA robotics → first-of-its-kind → Real-world implementation  AI Focus → “Currently part of OPS AI Champions” → Exploring AI in operations → Efficiency + better decision-making  Core Strength (SLOW DOWN) → “Connect business strategy with architecture” → Not just delivery → right trade-offs → Scalable patterns + long-term vision  Principal Positioning (STRONG CLOSE) → “Driving enterprise-level decisions” → Influence across teams → Future-ready platforms → Measurable business impact
+Intro→ “15 years IT… 11 years in airport domain”→ Mission-critical systems → ops + passenger experienceExpertise→ “Over time, I specialized in scalable architecture”→ Microservices + Event-driven → Ground Ops / Disruption / Check-in systemsKey Experience (PAUSE & EMPHASIZE)→ “Global CDS platform” → Cross-portfolio + multiple business units→ “Complex, interconnected problems” → “Unified end-to-end solution”Shift in Thinking→ “Moved from system-level → enterprise-level”→ Stakeholder alignment → Trade-offs across teamsInnovation→ “Passionate about innovation” → SARA robotics → first-of-its-kind→ Real-world implementationAI Focus→ “Currently part of OPS AI Champions” → Exploring AI in operations→ Efficiency + better decision-makingCore Strength (SLOW DOWN)→ “Connect business strategy with architecture”→ Not just delivery → right trade-offs → Scalable patterns + long-term visionPrincipal Positioning (STRONG CLOSE)→ “Driving enterprise-level decisions” → Influence across teams→ Future-ready platforms → Measurable business impact
 
 CARL =
 	•	C → Context 
@@ -18,16 +18,16 @@ CARL =
 	•	L → Learning / Leadership (VERY important for Principal)
 
 Question 1: Complex System Design & Challenges
-Context “I’ll take the example of the Emirates Airport Service MIS platform, which was an enterprise-wide initiative to provide a unified view of operational KPIs for business leadership.
+Context“I’ll take the example of the Emirates Airport Service MIS platform, which was an enterprise-wide initiative to provide a unified view of operational KPIs for business leadership.
 The key challenge was integrating data from multiple legacy systems, each with different formats, latency, and ownership, while ensuring scalability and reliability.”
 
-Action “To address this, I designed a microservices-based architecture combined with a micro-frontend approach, allowing independent scaling and parallel development across teams.
+Action“To address this, I designed a microservices-based architecture combined with a micro-frontend approach, allowing independent scaling and parallel development across teams.
 A critical decision I made was to define a clear integration strategy. Instead of using a single integration pattern, I introduced guidelines to choose between API-based, event-driven, or batch processing depending on the use case. This helped standardize how systems interact and reduced complexity.
 We also integrated tools like Power BI and MicroStrategy to provide a unified dashboard experience for business users.”
 
-Result “As a result, we delivered a scalable and reliable platform that became a single source of truth for operational data, significantly improving decision-making speed for leadership.”
+Result“As a result, we delivered a scalable and reliable platform that became a single source of truth for operational data, significantly improving decision-making speed for leadership.”
 
-Learning / Leadership (Principal Differentiator) “The key learning for me was that designing complex systems is not just about choosing the right architecture, but about defining standards and patterns that can scale across the enterprise.
+Learning / Leadership (Principal Differentiator)“The key learning for me was that designing complex systems is not just about choosing the right architecture, but about defining standards and patterns that can scale across the enterprise.
 This approach allowed us to create reusable integration patterns, which simplified onboarding of future systems and established a strong architectural foundation beyond just this solution.”
 
 Story Trigger Version -> Problem → What I did → What changed → Why it matters at scale
@@ -37,17 +37,17 @@ Action → microservices + integration strategy + standards
 Impact → single source of truth + faster decisions
 Principal → reusable patterns + enterprise foundation
 Q2: Balancing Short-term vs Long-term Goals.
-Context “Balancing short-term business outcomes with long-term architecture goals is a key responsibility of a Solution Architect.
+Context“Balancing short-term business outcomes with long-term architecture goals is a key responsibility of a Solution Architect.
 A good example is the Global CDS platform, which is a large, cross-portfolio initiative involving multiple business units.”
 
-Action “At one stage, the business had an urgent requirement to enhance the booking experience within a very tight timeline.
+Action“At one stage, the business had an urgent requirement to enhance the booking experience within a very tight timeline.
 Instead of building a quick standalone solution, I defined a clear architecture roadmap and introduced a middle layer that could be consumed by all booking channels.
 This allowed us to deliver the required functionality quickly, while ensuring that the same component could be reused as part of the future Global CDS platform.
 The key decision here was to avoid short-term shortcuts and instead design something that aligns with the long-term architecture vision.”
 
-Result “As a result, we were able to meet the immediate business need within the timeline, while also creating a scalable foundation for the broader CDS platform.”
+Result“As a result, we were able to meet the immediate business need within the timeline, while also creating a scalable foundation for the broader CDS platform.”
 
-Learning / Leadership (Principal Angle) “The key learning for me is that balancing short-term and long-term goals is about making incremental decisions that align with a clear architecture vision.
+Learning / Leadership (Principal Angle)“The key learning for me is that balancing short-term and long-term goals is about making incremental decisions that align with a clear architecture vision.
 As a Principal Architect, I focus on ensuring that even tactical solutions contribute to long-term enterprise scalability and reduce future rework.”
 
 Story Trigger version
@@ -69,16 +69,16 @@ Principal → Short-term aligned to long-term vision
 → Reduced rework → enabled enterprise scalability
 
 Q3: Tech Selection & Decision-Making (ADR, POC, trade-offs)
-Context “When designing an enterprise-scale system, selecting the right technologies and patterns is a critical responsibility, as these decisions directly impact scalability, maintainability, and long-term adaptability.”
+Context“When designing an enterprise-scale system, selecting the right technologies and patterns is a critical responsibility, as these decisions directly impact scalability, maintainability, and long-term adaptability.”
 
-Action “My approach always starts with understanding the business requirements, user expectations, integration landscape, and key non-functional requirements.
+Action“My approach always starts with understanding the business requirements, user expectations, integration landscape, and key non-functional requirements.
 Based on that, I typically prefer a cloud-native architecture using microservices and event-driven patterns. For example, containerization with Docker and orchestration using Kubernetes helps with scalability and deployment flexibility.
 For backend services, I’ve worked extensively with Spring Boot, and for event-driven communication, platforms like Solace. On the frontend, I prefer React for flexibility, and for data, I follow a polyglot persistence approach depending on the use case.
 However, the most important part is not the technology itself, but the decision-making process. I use Architectural Decision Records to clearly document trade-offs and reasoning, and for critical components, I validate assumptions through Proof of Concepts before finalizing decisions.”
 
-Result “This approach ensures that the technology choices are well-aligned with both functional and non-functional requirements, while also reducing risk and improving long-term maintainability.”
+Result“This approach ensures that the technology choices are well-aligned with both functional and non-functional requirements, while also reducing risk and improving long-term maintainability.”
 
-Learning / Leadership (Principal Angle) “The key learning is that strong architecture is driven by structured decision-making rather than personal preference.
+Learning / Leadership (Principal Angle)“The key learning is that strong architecture is driven by structured decision-making rather than personal preference.
 As a Principal Architect, I focus on making transparent, well-evaluated decisions that can scale across teams and serve as a reference for future initiatives.”
 
 Story Trigger version
@@ -106,16 +106,16 @@ One-Liner Flow
 Understand requirements → choose cloud-native patterns → validate via ADR + POC → reduce risk → enable scalable, reusable decisions
 
 Q4: NFR Prioritization & Validation
-Context “In my experience, non-functional requirements are as critical as functional requirements, especially for enterprise and mission-critical systems.”
+Context“In my experience, non-functional requirements are as critical as functional requirements, especially for enterprise and mission-critical systems.”
 
-Action “My approach is to prioritize NFRs early based on business context. Typically, I focus on scalability, resilience, and performance as primary drivers, while security and data privacy remain non-negotiable.
+Action“My approach is to prioritize NFRs early based on business context. Typically, I focus on scalability, resilience, and performance as primary drivers, while security and data privacy remain non-negotiable.
 For example, in the Ground Connect project, which is a real-time operational system, scalability and performance were critical to support growing usage and real-time collaboration.
 To address this, I designed the system using microservices to enable scalability, and incorporated resilience patterns to ensure high availability.
 More importantly, I don’t treat NFRs as a one-time activity. I validate them continuously throughout the delivery lifecycle by defining load models, conducting performance testing, and working closely with cybersecurity teams to ensure compliance and security standards.”
 
-Result “As a result, we were able to deliver a system that met performance expectations, ensured high availability, and maintained strong security standards under real operational conditions.”
+Result“As a result, we were able to deliver a system that met performance expectations, ensured high availability, and maintained strong security standards under real operational conditions.”
 
-Learning / Leadership (Principal Angle) “The key learning is that NFRs should be measurable and continuously validated, not just documented.
+Learning / Leadership (Principal Angle)“The key learning is that NFRs should be measurable and continuously validated, not just documented.
 As a Principal Architect, I ensure that NFRs are embedded into the design, delivery, and validation process, so that systems are truly production-ready and scalable at an enterprise level.”
 
 Story Trigger version
@@ -148,17 +148,17 @@ One-Liner Flow
 Prioritize NFRs early → design for scale & resilience → validate continuously → ensure real-world performance → build enterprise-ready systems
 
 Q5: Conflict Resolution (Product vs Engineering vs Architecture)
-Context “Conflicts between product priorities, engineering constraints, and architectural principles are quite common in an agile environment.”
+Context“Conflicts between product priorities, engineering constraints, and architectural principles are quite common in an agile environment.”
 
-Action “One example was during the EKAS MIS project, where there was a requirement to quickly introduce new KPIs.
+Action“One example was during the EKAS MIS project, where there was a requirement to quickly introduce new KPIs.
 The product and engineering teams proposed directly fetching data from a critical operational system to fast-track the implementation.
 However, from an architecture perspective, we had a clear principle to source analytical data from the enterprise data platform to avoid impacting operational systems.
 Instead of rejecting the idea, I facilitated a discussion to explain the trade-offs and documented them using an Architectural Decision Record.
 We then aligned on a balanced approach — implementing a tactical solution that met the immediate need while still aligning with the long-term architectural principle.”
 
-Result “As a result, we were able to deliver the required KPIs within the timeline without impacting the critical system, while maintaining alignment with our architecture standards.”
+Result“As a result, we were able to deliver the required KPIs within the timeline without impacting the critical system, while maintaining alignment with our architecture standards.”
 
-Learning / Leadership (Principal Angle) “The key learning for me is that resolving such conflicts is not about saying no, but about enabling informed decisions through clear communication and structured trade-offs.
+Learning / Leadership (Principal Angle)“The key learning for me is that resolving such conflicts is not about saying no, but about enabling informed decisions through clear communication and structured trade-offs.
 As a Principal Architect, I focus on influencing stakeholders by aligning decisions with a shared architecture vision, ensuring both short-term delivery and long-term sustainability.”
 
 Story Trigger Version
@@ -186,16 +186,16 @@ One-liner Flow
 Conflict → avoided direct rejection → explained trade-offs via ADR → aligned balanced solution → delivered fast + protected architecture
 
 Q6: Stakeholder Communication (Non-technical audience)
-Context “Communicating architectural decisions to senior stakeholders, especially non-technical audiences, is a critical part of the role.”
+Context“Communicating architectural decisions to senior stakeholders, especially non-technical audiences, is a critical part of the role.”
 
-Action “One example is when I had to present a build vs buy decision for a robotics initiative in a senior governance forum.
+Action“One example is when I had to present a build vs buy decision for a robotics initiative in a senior governance forum.
 The audience included senior leadership, so instead of focusing on technical details, I structured the discussion around business outcomes — clearly explaining the problem we were solving, the value of the initiative, and the available options.
 I presented a simple conceptual view of the solution and a clear build vs buy analysis, highlighting trade-offs in terms of cost, time, scalability, and long-term flexibility.
 My focus was to answer ‘what’ and ‘why’ rather than ‘how’, and align the decision with business priorities.”
 
-Result “As a result, we were able to get approval to proceed with the initiative and move forward with the RFP process.”
+Result“As a result, we were able to get approval to proceed with the initiative and move forward with the RFP process.”
 
-Learning / Leadership (Principal Angle) “The key learning is that effective communication is about simplifying complexity and aligning with business goals.
+Learning / Leadership (Principal Angle)“The key learning is that effective communication is about simplifying complexity and aligning with business goals.
 As a Principal Architect, I focus on translating technical decisions into business value, enabling stakeholders to make informed decisions with confidence.”
 
 Story Trigger Version
@@ -221,31 +221,31 @@ Senior audience → simplified message → focus on business value → clear tra
 
 
 Q7: Introducing New Tech / Major Challenge
-Context “One of the challenges I faced was in a crew transport solution where the system depended on GPS to track trip start and end, but in basement areas there was no GPS signal.”
+Context“One of the challenges I faced was in a crew transport solution where the system depended on GPS to track trip start and end, but in basement areas there was no GPS signal.”
 
-Action (Refined & Stronger) “As an architect, my first step was to evaluate whether we could leverage any existing solutions instead of building something new.
+Action (Refined & Stronger)“As an architect, my first step was to evaluate whether we could leverage any existing solutions instead of building something new.
 I explored internal capabilities, including teams managing baggage transportation from basement areas, to see if we could reuse an existing approach and avoid reinventing the wheel.
 When that wasn’t feasible, I evaluated multiple options such as RFID-based tracking, indoor GPS alternatives, and Bluetooth beacon-based solutions.
 Based on feasibility and cost-effectiveness, I selected Bluetooth beacons and designed a proof of concept.
 I personally visited the premises during the POC phase to validate signal behavior and real-world performance, ensuring the solution would work in operational conditions before moving forward.
 Once validated, I engaged with the vendor team to implement the solution.”
 
-Result “As a result, we eliminated manual interventions and enabled automated trip tracking even in no-GPS zones, improving operational efficiency.”
+Result“As a result, we eliminated manual interventions and enabled automated trip tracking even in no-GPS zones, improving operational efficiency.”
 
-Learning / Principal Angle “The key learning was that strong architecture decisions come from evaluating reuse opportunities, comparing multiple options, and validating assumptions in real-world conditions.
+Learning / Principal Angle“The key learning was that strong architecture decisions come from evaluating reuse opportunities, comparing multiple options, and validating assumptions in real-world conditions.
 As a Principal Architect, I focus on making practical, well-evaluated decisions that balance innovation, cost, and scalability.”
 
 Q8: Innovative Solution
-Context “As part of an innovation initiative, we explored robotics and AI capabilities to enhance passenger experience and improve operational efficiency.”
+Context“As part of an innovation initiative, we explored robotics and AI capabilities to enhance passenger experience and improve operational efficiency.”
 
-Action (Refined & Stronger) “I worked closely with the innovation lab and robotics vendors to evaluate different solution options.
+Action (Refined & Stronger)“I worked closely with the innovation lab and robotics vendors to evaluate different solution options.
 A key part of my role was guiding the vendor with airline domain knowledge — helping them understand airport operational workflows and AEA standards, which influenced the selection of the right hardware components for real-world deployment.
 From an architecture perspective, I designed the integration between the robotics platform and core EK systems such as MACS and baggage systems to enable the check-in use case.
 This ensured the solution was not just a standalone innovation, but fully aligned with enterprise systems and processes.”
 
-Result “As a result, SARA was successfully deployed as a working solution, demonstrating improved passenger interaction and operational efficiency.”
+Result“As a result, SARA was successfully deployed as a working solution, demonstrating improved passenger interaction and operational efficiency.”
 
-Learning / Principal Angle (Updated) “The key learning was that successful innovation requires strong alignment between new technologies and existing enterprise ecosystems.
+Learning / Principal Angle (Updated)“The key learning was that successful innovation requires strong alignment between new technologies and existing enterprise ecosystems.
 As a Architect, I focus on not only enabling innovation but also defining reusable reference architectures, so that such solutions can scale and be leveraged across future initiatives.”
 
 Q9: Influence Stakeholders / Major Challenge
@@ -254,15 +254,15 @@ Context
 During a major rain disruption, our NCC team faced a critical challenge — they had no visibility of crew transport from the EK building to the aircraft, which was directly impacting operations.
 Given the urgency, my responsibility was to quickly identify and deliver a reliable solution within a very tight timeline.”
 
-Action “Initially, the business explored vendor solutions, but the implementation timelines did not meet the urgency.
+Action“Initially, the business explored vendor solutions, but the implementation timelines did not meet the urgency.
 Instead of waiting, I evaluated existing internal assets, such as scanners and mobile devices, to see if we could build a faster solution.
 I developed a quick POC using these resources and demonstrated the trade-offs — faster implementation, lower cost, and immediate operational value.
 This helped influence stakeholders to align on the in-house approach.”
 
-Result “Based on the successful POC, we implemented and deployed the in-house solution within the required timeline.
+Result“Based on the successful POC, we implemented and deployed the in-house solution within the required timeline.
 This significantly improved crew tracking accuracy and provided real-time operational visibility.”
 
-Learning / Principal Angle “The key learning for me is that influence comes from demonstrating value, not just proposing ideas.
+Learning / Principal Angle“The key learning for me is that influence comes from demonstrating value, not just proposing ideas.
 As a Principal Architect, I focus on using structured trade-offs and practical validation to drive fast and effective decisions, especially in time-critical situations.”
 
 
