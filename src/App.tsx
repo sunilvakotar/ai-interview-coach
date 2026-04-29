@@ -28,7 +28,7 @@ import { analyzeInterviewResponse, type InterviewAnalysis } from '@/src/lib/gemi
 import { PRINCIPAL_ARCHITECT_QUESTIONS } from '@/src/constants';
 import VideoRecorder, { type VideoRecorderHandle } from '@/src/components/VideoRecorder';
 import { cn } from '@/src/lib/utils';
-import { getSavedDirectory, selectDirectory, saveSession, loadHistory, getVideoUrl, deleteSession, type SessionMetadata } from '@/src/lib/storage';
+import { getSavedDirectory, selectDirectory, saveSession, loadHistory, getVideoUrl, deleteSession, updateSessionEvaluation, type SessionMetadata } from '@/src/lib/storage';
 import { convertWebmToMp4 } from '@/src/lib/videoConverter';
 
 type AppState = 'IDLE' | 'SETUP' | 'RECORDING' | 'PROCESSING' | 'RESULT' | 'SESSION_COMPLETE' | 'HISTORY' | 'HISTORY_DETAIL';
@@ -43,7 +43,7 @@ export default function App() {
   
   const [timer, setTimer] = useState(180); // 3 minutes
   const [isRecording, setIsRecording] = useState(false);
-  const [sessionEvaluations, setSessionEvaluations] = useState<InterviewAnalysis[]>([]);
+  const [sessionEvaluations, setSessionEvaluations] = useState<(InterviewAnalysis | null)[]>([]);
   const [currentEvaluation, setCurrentEvaluation] = useState<InterviewAnalysis | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -58,6 +58,7 @@ export default function App() {
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [convertingVideoIndex, setConvertingVideoIndex] = useState<number | null>(null);
   const [conversionProgress, setConversionProgress] = useState(0);
+  const [evaluatingQuestionIndex, setEvaluatingQuestionIndex] = useState<number | null>(null);
 
   // Custom question bank state
   const [questionSource, setQuestionSource] = useState<'default' | 'custom'>('default');
@@ -119,44 +120,72 @@ export default function App() {
     setTimer(180);
   };
 
-  const handleNextQuestionOrFinish = () => {
+  const handleRecordingComplete = async (blob: Blob) => {
+    setError(null);
+    const updatedVideos = [...sessionVideos, blob];
+    setSessionVideos(updatedVideos);
+    const updatedEvals = [...sessionEvaluations, null];
+    setSessionEvaluations(updatedEvals);
+    
     if (currentIndex + 1 < questions.length) {
       setCurrentIndex(prev => prev + 1);
       setTimer(180);
       setState('SETUP');
     } else {
-      setState('SESSION_COMPLETE');
+      // End of session!
       if (dirHandle) {
-        saveSession(dirHandle, questions, sessionEvaluations, sessionVideos).catch(err => {
+        try {
+          const newSession = await saveSession(dirHandle, questions, updatedEvals, updatedVideos);
+          
+          const urls = await Promise.all(newSession.questions.map((_, i) => getVideoUrl(dirHandle, newSession.id, i)));
+          setHistoryVideoUrls(urls.filter(Boolean) as string[]);
+          setSelectedHistorySession(newSession);
+          
+          const history = await loadHistory(dirHandle);
+          setHistorySessions(history);
+          
+          setState('HISTORY_DETAIL');
+        } catch (err) {
           console.error("Auto-save failed", err);
-        });
+          setError("Failed to save session.");
+          setState('IDLE');
+        }
+      } else {
+        setState('IDLE');
       }
     }
   };
 
-  const handleRecordingComplete = async (blob: Blob) => {
-    setState('PROCESSING');
+  const handleEvaluateAnswer = async (videoUrl: string, index: number) => {
+    if (!dirHandle || !selectedHistorySession) return;
+    setEvaluatingQuestionIndex(index);
     setError(null);
-    setSessionVideos(prev => [...prev, blob]);
     try {
+      const response = await fetch(videoUrl);
+      const blob = await response.blob();
+      
       const reader = new FileReader();
       reader.readAsDataURL(blob);
       reader.onloadend = async () => {
-        const base64data = (reader.result as string).split(',')[1];
-        const result = await analyzeInterviewResponse(base64data, blob.type, questions[currentIndex]);
-        setSessionEvaluations(prev => [...prev, result]);
-        setCurrentEvaluation(result);
-        // Show result for current question before moving on
-        // Actually, let's just go straight to next question or end result
-        // User wants "summary of given answer" after each one? Or at end?
-        // Prompt says "submit the answer for review ... Tool should give summary"
-        // I will show the evaluation for THIS question, with a "Continue" button if there are more
-        setState('RESULT'); 
+        try {
+          const base64data = (reader.result as string).split(',')[1];
+          const result = await analyzeInterviewResponse(base64data, blob.type, selectedHistorySession.questions[index]);
+          
+          const updatedSession = await updateSessionEvaluation(dirHandle, selectedHistorySession.id, index, result);
+          setSelectedHistorySession(updatedSession);
+          
+          setHistorySessions(prev => prev.map(s => s.id === updatedSession.id ? updatedSession : s));
+        } catch (err) {
+          console.error("Gemini analysis failed", err);
+          setError("AI evaluation failed. Please try again.");
+        } finally {
+          setEvaluatingQuestionIndex(null);
+        }
       };
     } catch (err) {
-      console.error(err);
-      setError("AI analysis failed. Please try again.");
-      setState('SETUP');
+      console.error("Failed to read video for evaluation", err);
+      setError("Failed to process video.");
+      setEvaluatingQuestionIndex(null);
     }
   };
 
@@ -227,8 +256,9 @@ export default function App() {
   };
 
   // Calculate session average for final summary
-  const averageScore = sessionEvaluations.length > 0
-    ? Math.round(sessionEvaluations.reduce((acc, curr) => acc + (curr.overallScore || 0), 0) / sessionEvaluations.length)
+  const validEvaluations = sessionEvaluations.filter(e => e !== null) as InterviewAnalysis[];
+  const averageScore = validEvaluations.length > 0
+    ? Math.round(validEvaluations.reduce((acc, curr) => acc + (curr.overallScore || 0), 0) / validEvaluations.length)
     : 0;
 
   return (
@@ -572,185 +602,7 @@ export default function App() {
                 </motion.div>
               )}
 
-              {state === 'PROCESSING' && (
-                <motion.div
-                  key="processing"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  className="flex flex-col items-center justify-center h-full space-y-8"
-                >
-                  <div className="relative">
-                    <div className="w-32 h-32 border-4 border-slate-100 rounded-full" />
-                    <div className="absolute inset-0 w-32 h-32 border-4 border-slate-900 border-t-transparent rounded-full animate-spin" />
-                    <BrainCircuit className="absolute inset-0 m-auto w-10 h-10 text-slate-900 animate-pulse" />
-                  </div>
-                  <div className="text-center space-y-3">
-                    <h2 className="text-3xl font-bold tracking-tight">Compiling Analysis...</h2>
-                    <p className="text-slate-500 font-medium">Our AI is mapping your response against Principal Architect benchmarks.</p>
-                  </div>
-                </motion.div>
-              )}
 
-              {state === 'RESULT' && currentEvaluation && (
-                <motion.div
-                  key="result"
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  className="space-y-8 pb-10"
-                >
-                  <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                    <div className="lg:col-span-2 space-y-8">
-                      <div className="metric-card shadow-sm space-y-6">
-                        <div className="flex items-center justify-between pb-4 border-b border-slate-100">
-                          <div className="flex items-center gap-3">
-                            <div className="p-2 bg-slate-100 rounded-xl text-slate-900">
-                              <Trophy className="w-6 h-6" />
-                            </div>
-                            <h3 className="text-2xl font-bold tracking-tight text-slate-800">Feedback: Q{currentIndex + 1}</h3>
-                          </div>
-                          
-                          <button
-                            onClick={handleNextQuestionOrFinish}
-                            className="px-6 py-2 bg-slate-900 text-white rounded-full font-bold text-sm hover:bg-slate-800 transition-all flex items-center gap-2"
-                          >
-                            {currentIndex + 1 < questions.length ? "NEXT QUESTION" : "FINISH SESSION"}
-                            <ChevronRight className="w-4 h-4" />
-                          </button>
-                        </div>
-                        
-                        <div className="prose prose-slate prose-sm max-w-none">
-                          <div className="text-slate-600 leading-relaxed text-base italic font-medium">
-                            <ReactMarkdown>{currentEvaluation.summary}</ReactMarkdown>
-                          </div>
-                        </div>
-
-                        <div className="grid grid-cols-2 gap-6 pt-6">
-                          <div className="p-6 bg-slate-50 rounded-2xl border border-slate-100 flex flex-col justify-center items-center text-center">
-                            <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-2">STAR Methodology</span>
-                            <div className="text-4xl font-bold text-slate-900">{currentEvaluation.starCarlScore}/10</div>
-                          </div>
-                          <div className="p-6 bg-slate-900 text-white rounded-2xl flex flex-col justify-center items-center text-center">
-                            <span className="text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-2">Confidence Rank</span>
-                            <div className="text-4xl font-bold">{currentEvaluation.overallScore}/10</div>
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        <div className="metric-card bg-white space-y-4">
-                          <h4 className="flex items-center gap-2 font-bold text-slate-400 text-[10px] uppercase tracking-widest">
-                            <Target className="w-3 h-3 text-blue-500" /> Content Relevance
-                          </h4>
-                          <p className="text-sm text-slate-600 leading-relaxed font-medium">
-                            {currentEvaluation.relevance}
-                          </p>
-                        </div>
-                        <div className="metric-card bg-white space-y-4">
-                          <h4 className="flex items-center gap-2 font-bold text-slate-400 text-[10px] uppercase tracking-widest">
-                            <CheckCircle2 className="w-3 h-3 text-green-500" /> Structural Depth
-                          </h4>
-                          <p className="text-sm text-slate-600 leading-relaxed font-medium">
-                            {currentEvaluation.formatEvaluation}
-                          </p>
-                        </div>
-                        <div className="md:col-span-2 metric-card bg-white space-y-4">
-                          <h4 className="flex items-center gap-2 font-bold text-slate-400 text-[10px] uppercase tracking-widest">
-                            <Zap className="w-3 h-3 text-orange-500" /> Presence & Tonality
-                          </h4>
-                          <p className="text-sm text-slate-600 leading-relaxed font-medium">
-                            {currentEvaluation.confidenceAndBodyLanguage}
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="space-y-8">
-                      <div className="bg-white border border-slate-200 rounded-3xl p-8 sticky top-24">
-                        <h4 className="text-[10px] font-bold tracking-widest uppercase text-slate-400 mb-6 flex items-center gap-2">
-                          <BrainCircuit className="w-3 h-3" /> Career Insight
-                        </h4>
-                        <p className="text-base text-slate-700 leading-relaxed font-serif italic mb-8">
-                          "{questions[currentIndex]}"
-                        </p>
-                        
-                        <div className="space-y-4 pt-8 border-t border-slate-100">
-                          <h5 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Session Progress</h5>
-                          <div className="space-y-3">
-                             <div className="flex justify-between text-[10px] font-bold text-slate-500">
-                               <span>{currentIndex + 1} OF {questions.length} COMPLETED</span>
-                               <span>{Math.round(((currentIndex + 1) / questions.length) * 100)}%</span>
-                             </div>
-                             <div className="w-full h-1 bg-slate-100 rounded-full overflow-hidden">
-                               <div className="bg-slate-900 h-full transition-all duration-500" style={{ width: `${((currentIndex + 1) / questions.length) * 100}%` }}></div>
-                             </div>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </motion.div>
-              )}
-
-              {state === 'SESSION_COMPLETE' && (
-                <motion.div
-                  key="complete"
-                  initial={{ opacity: 0, scale: 0.9 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  className="space-y-8 max-w-2xl mx-auto"
-                >
-                  <div className="text-center space-y-4">
-                    <div className="w-20 h-20 bg-slate-900 rounded-full flex items-center justify-center mx-auto text-white shadow-2xl">
-                       <CheckCircle2 className="w-10 h-10" />
-                    </div>
-                    <h2 className="text-4xl font-bold tracking-tight">Interview Session Complete</h2>
-                    <p className="text-slate-500 font-medium italic">
-                      "You've completed {questions.length} senior-level architectural challenges. Consistency is the key to Principal mastery."
-                    </p>
-                  </div>
-
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div className="bg-slate-900 text-white p-8 rounded-2xl space-y-2 text-center shadow-sm">
-                       <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Final Session Score</span>
-                       <div className="text-6xl font-bold">{averageScore}/10</div>
-                    </div>
-                    
-                    <div className="space-y-4">
-                       <div className="metric-card h-full bg-white flex flex-col justify-start overflow-hidden">
-                          <h4 className="text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-4 shrink-0">Questions Answered</h4>
-                          <div className="space-y-3 overflow-y-auto max-h-64 pr-2">
-                             {questions.map((q, i) => (
-                               <div key={i} className="flex items-start justify-between gap-4 p-3 rounded-xl border border-slate-100 bg-slate-50">
-                                 <div className="flex gap-3 items-start">
-                                   <div className="w-5 h-5 rounded-full bg-green-500 shrink-0 flex items-center justify-center text-[10px] text-white mt-0.5 shadow-sm shadow-green-200">✓</div>
-                                   <span className="text-xs font-medium text-slate-700 leading-relaxed">{q}</span>
-                                 </div>
-                                 <div className="shrink-0 flex flex-col items-end">
-                                   <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Score</span>
-                                   <span className="text-sm font-bold text-slate-900">{sessionEvaluations[i]?.overallScore || 0}/10</span>
-                                 </div>
-                               </div>
-                             ))}
-                          </div>
-                       </div>
-                    </div>
-                  </div>
-
-                  <div className="flex justify-center gap-4 pt-8">
-                     <button
-                      onClick={() => setState('IDLE')}
-                      className="px-10 py-4 bg-slate-900 text-white rounded-full font-bold shadow-xl hover:bg-slate-800 transition-all flex items-center gap-2"
-                    >
-                      EXIT TO DASHBOARD
-                    </button>
-                    <button
-                      onClick={handleStartInterview}
-                      className="px-10 py-4 bg-white border border-slate-200 text-slate-900 rounded-full font-bold hover:bg-slate-50 transition-all flex items-center gap-2"
-                    >
-                      <RefreshCcw className="w-4 h-4" /> START NEW SESSION
-                    </button>
-                  </div>
-                </motion.div>
-              )}
 
               {state === 'HISTORY' && (
                 <motion.div
@@ -850,7 +702,7 @@ export default function App() {
                             </div>
                           )}
 
-                          {evalResult && (
+                          {evalResult ? (
                             <div className="space-y-6 pt-6 border-t border-slate-100">
                               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                                 <div className="bg-slate-50 p-4 rounded-xl">
@@ -870,6 +722,31 @@ export default function App() {
                                 <h4 className="text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-2">Summary</h4>
                                 <p className="text-sm leading-relaxed">{evalResult.summary}</p>
                               </div>
+                            </div>
+                          ) : (
+                            <div className="pt-6 border-t border-slate-100 flex justify-center">
+                              <button
+                                onClick={() => handleEvaluateAnswer(videoUrl, i)}
+                                disabled={evaluatingQuestionIndex !== null}
+                                className={cn(
+                                  "px-8 py-4 rounded-full font-bold text-sm shadow-xl transition-all flex items-center gap-2",
+                                  evaluatingQuestionIndex === i 
+                                    ? "bg-slate-100 text-slate-400 cursor-wait" 
+                                    : "bg-slate-900 text-white hover:bg-slate-800"
+                                )}
+                              >
+                                {evaluatingQuestionIndex === i ? (
+                                  <>
+                                    <Loader2 className="w-4 h-4 animate-spin" />
+                                    ANALYZING RESPONSE...
+                                  </>
+                                ) : (
+                                  <>
+                                    <BrainCircuit className="w-4 h-4" />
+                                    EVALUATE WITH AI
+                                  </>
+                                )}
+                              </button>
                             </div>
                           )}
                         </div>

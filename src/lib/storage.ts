@@ -5,7 +5,7 @@ export interface SessionMetadata {
   id: string;
   date: string;
   questions: string[];
-  evaluations: InterviewAnalysis[];
+  evaluations: (InterviewAnalysis | null)[];
   averageScore: number;
 }
 
@@ -59,9 +59,9 @@ async function verifyPermission(fileHandle: FileSystemHandle, withPrompt = true)
 export async function saveSession(
   dirHandle: FileSystemDirectoryHandle,
   questions: string[],
-  evaluations: InterviewAnalysis[],
+  evaluations: (InterviewAnalysis | null)[],
   videos: Blob[]
-): Promise<void> {
+): Promise<SessionMetadata> {
   try {
     const date = new Date();
     // Format: Session_YYYY-MM-DD_HH-MM-SS
@@ -71,8 +71,9 @@ export async function saveSession(
     const sessionDir = await dirHandle.getDirectoryHandle(sessionId, { create: true });
     
     // Calculate average score
-    const averageScore = evaluations.length > 0
-      ? Math.round(evaluations.reduce((acc, curr) => acc + (curr.overallScore || 0), 0) / evaluations.length)
+    const validEvals = evaluations.filter(e => e !== null) as InterviewAnalysis[];
+    const averageScore = validEvals.length > 0
+      ? Math.round(validEvals.reduce((acc, curr) => acc + (curr.overallScore || 0), 0) / validEvals.length)
       : 0;
 
     const metadata: SessionMetadata = {
@@ -98,6 +99,7 @@ export async function saveSession(
     }
     
     console.log(`Session ${sessionId} saved successfully.`);
+    return metadata;
   } catch (err) {
     console.error("Failed to save session:", err);
     throw err;
@@ -153,4 +155,30 @@ export async function deleteSession(dirHandle: FileSystemDirectoryHandle, sessio
     console.error(`Failed to delete session ${sessionId}:`, err);
     throw err;
   }
+}
+
+export async function updateSessionEvaluation(
+  dirHandle: FileSystemDirectoryHandle,
+  sessionId: string,
+  questionIndex: number,
+  evaluation: InterviewAnalysis
+): Promise<SessionMetadata> {
+  const sessionDir = await dirHandle.getDirectoryHandle(sessionId);
+  const metaFileHandle = await sessionDir.getFileHandle('metadata.json');
+  const file = await metaFileHandle.getFile();
+  const text = await file.text();
+  const metadata: SessionMetadata = JSON.parse(text);
+
+  metadata.evaluations[questionIndex] = evaluation;
+
+  const validEvals = metadata.evaluations.filter(e => e !== null) as InterviewAnalysis[];
+  metadata.averageScore = validEvals.length > 0
+    ? Math.round(validEvals.reduce((acc, curr) => acc + (curr.overallScore || 0), 0) / validEvals.length)
+    : 0;
+
+  const metaWritable = await (metaFileHandle as any).createWritable();
+  await metaWritable.write(JSON.stringify(metadata, null, 2));
+  await metaWritable.close();
+
+  return metadata;
 }
